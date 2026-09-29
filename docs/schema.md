@@ -12,6 +12,7 @@ the build order. Keep it updated as the design changes.
 
 - Python 3.13, managed with `uv`
 - FastAPI, Pydantic v2, `pydantic-settings` for config
+- `pwdlib` with Argon2 for password hashing
 - SQLAlchemy 2.0 (typed style only: `Mapped[...]`, `mapped_column`, `select()`)
 - Alembic for migrations
 - Postgres 17 (Docker locally)
@@ -43,6 +44,7 @@ jobtrack/
 │  │  ├─ config.py        # pydantic-settings, reads .env
 │  │  ├─ db.py            # engine, session dependency
 │  │  ├─ auth.py          # hashing, token/cookie issue and verify
+│  │  ├─ deps.py          # shared dependencies, e.g. get_current_user
 │  │  ├─ models/          # SQLAlchemy models
 │  │  ├─ schemas/         # Pydantic request/response models
 │  │  ├─ routers/         # one module per resource, thin
@@ -97,7 +99,8 @@ same transaction. Routers never assign `application.status` directly.
 
 ### 3.3 All datetimes are timezone-aware UTC
 
-Stored as `TIMESTAMPTZ`. Never `datetime.now()` — use `datetime.now(timezone.utc)`.
+Stored as `TIMESTAMPTZ`. Never `datetime.now()` — use `datetime.now(UTC)` (`from datetime
+import UTC`; the same object as `timezone.utc`, and the form ruff prefers).
 Formatting into local time happens in the browser.
 
 ### 3.4 Migrations ship with model changes
@@ -124,12 +127,25 @@ document_kind := resume | cover_letter | portfolio
 
 ### users
 
-| column         | type        | notes                   |
-| -------------- | ----------- | ----------------------- |
-| id             | uuid PK     | or bigint identity      |
-| email          | text        | unique, citext or lower |
-| password_hash  | text        | bcrypt                  |
-| created_at     | timestamptz | default now()           |
+| column         | type        | notes                     |
+| -------------- | ----------- | ------------------------- |
+| id             | uuid PK     |                           |
+| email          | text        | unique, stored lowercased |
+| password_hash  | text        | argon2 (pwdlib)           |
+| created_at     | timestamptz | default now()             |
+
+### sessions
+
+| column     | type        | notes                                    |
+| ---------- | ----------- | ---------------------------------------- |
+| token_hash | text PK     | SHA-256 of the cookie token, hex         |
+| user_id    | → users     | cascade delete                           |
+| created_at | timestamptz |                                          |
+| expires_at | timestamptz | fixed lifetime from login                |
+
+Index: `(user_id)`. The raw token exists only in the cookie; a database leak does not
+yield usable sessions. Logout deletes the row. Expired rows are ignored on lookup and
+can be swept by the step 6 scheduled job.
 
 ### companies
 
@@ -294,15 +310,21 @@ application."
 
 ## 6. Authentication
 
-Cookie-based sessions, not tokens in `localStorage`.
+Cookie-based sessions stored server-side, not tokens in `localStorage`.
 
-- On login, the API sets a cookie with `HttpOnly; SameSite=Lax; Secure; Path=/`.
+- On login (and on register), the API creates a random token, stores its SHA-256 hash in
+  `sessions`, and sets the raw token in a cookie with `HttpOnly; SameSite=Lax; Secure;
+  Path=/`. Logout deletes the session row and clears the cookie.
+- Login failures return one generic `401` whether the email or the password was wrong,
+  and still run a hash verification so response time does not reveal which emails
+  exist.
 - The frontend sends `credentials: "include"` on every request.
 - In development, Vite proxies `/api` to `http://localhost:8000`, so requests are
   same-origin and cookies work without CORS configuration.
 - In production, configure `CORSMiddleware` with the explicit frontend origin and
   `allow_credentials=True`. Never `allow_origins=["*"]` with credentials.
-- Passwords hashed with bcrypt via `passlib`. Never log or return a hash.
+- Passwords hashed with Argon2 via `pwdlib` (`PasswordHash.recommended()`). Never log or
+  return a hash. (`passlib` is unmaintained and breaks with current `bcrypt`.)
 
 If you prefer bearer tokens instead, keep the access token in memory only and use a
 refresh cookie. Do not let an agent talk you into `localStorage`; it is XSS-exposed and
@@ -324,10 +346,10 @@ metadata, a `/health` endpoint, and one test that hits it. Vite app scaffolded w
 
 ### Step 2 — Auth
 
-`users` table and migration. Register, login, logout, `/auth/me`. `get_current_user`
-dependency. The ownership rule established and documented. Protected route and login form
-in React. Test: user A gets a 404 fetching user B's row (add a throwaway owned table if
-applications do not exist yet, or fold this into step 3).
+`users` and `sessions` tables and migration. Register, login, logout, `/auth/me`.
+`get_current_user` dependency. The ownership rule established and documented. Protected
+route and login form in React. The cross-user 404 test is folded into step 3, where
+`applications` first exists.
 
 Slow down on steps 1 and 2. Read every line and re-derive the request lifecycle. After
 this you can move considerably faster and mostly review.
@@ -397,7 +419,7 @@ endpoint, and one test that hits it. Ask me anything unclear before you start.
 
 ```
 Add the users table and cookie-based auth per section 6 of docs/schema.md: register,
-login, logout, /auth/me, bcrypt hashing, and a get_current_user dependency. Generate the
+login, logout, /auth/me, Argon2 hashing via pwdlib, and a get_current_user dependency. Generate the
 Alembic migration in the same change. Include tests for the happy path, bad credentials,
 and an unauthenticated request to a protected route.
 ```

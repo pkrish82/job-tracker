@@ -38,3 +38,37 @@ main {
   color: var(--error);
   font-weight: 600;
 }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 22rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.auth-form input,
+button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+.auth-form .error {
+  margin: 0;
+  font-size: 0.875rem;
+}

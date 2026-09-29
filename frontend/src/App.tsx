@@ -1,18 +1,18 @@
-import { useHealth } from './api/health'
+import { Navigate, Route, Routes } from 'react-router'
+import { AuthForm } from './components/AuthForm'
+import { RequireAuth } from './components/RequireAuth'
+import { HomePage } from './routes/HomePage'
 
 function App() {
-  const health = useHealth()
-
   return (
-    <main>
-      <h1>JobTrack</h1>
-      <p>
-        API status:{' '}
-        {health.isPending && <span>checking…</span>}
-        {health.isError && <span className="error">unreachable ({health.error.message})</span>}
-        {health.isSuccess && <span className="ok">{health.data.status}</span>}
-      </p>
-    </main>
+    <Routes>
+      <Route path="/login" element={<AuthForm key="login" mode="login" />} />
+      <Route path="/register" element={<AuthForm key="register" mode="register" />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<HomePage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 
