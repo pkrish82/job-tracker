@@ -13,6 +13,9 @@ Run from backend/ unless noted.
 - New migration: uv run alembic revision --autogenerate -m "msg"
 - Apply:       uv run alembic upgrade head
 
+Frontend (run from frontend/): npm run dev (Vite on :5173, proxies /api to :8000),
+npm run lint, npm run build (type-checks with tsc).
+
 ## Conventions
 - SQLAlchemy 2.0 style only: Mapped[...] / mapped_column / select().
 - Routers stay thin; business logic goes in services/.
