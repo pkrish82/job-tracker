@@ -1,6 +1,7 @@
+from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from jobtrack.auth import SESSION_COOKIE
@@ -20,3 +21,19 @@ def get_current_user(db: DbSession, token: SessionToken = None) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@dataclass(frozen=True)
+class Pagination:
+    page: int
+    page_size: int
+
+
+def get_pagination(
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> Pagination:
+    return Pagination(page=page, page_size=page_size)
+
+
+PageParams = Annotated[Pagination, Depends(get_pagination)]

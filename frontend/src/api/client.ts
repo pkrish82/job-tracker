@@ -1,4 +1,10 @@
-// Minimal fetch wrapper until the typed client is generated from /openapi.json (step 3).
+import createClient from 'openapi-fetch'
+import type { components, paths } from './schema'
+
+// schema.d.ts is generated: run `npm run gen:api` with the backend running.
+export type Schemas = components['schemas']
+
+export const api = createClient<paths>({ baseUrl: '/api', credentials: 'include' })
 
 export class ApiError extends Error {
   readonly status: number
@@ -9,29 +15,25 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init.headers },
-  })
+type Result<T> = { data?: T; error?: unknown; response: Response }
+
+/** Resolves to the response data, or throws ApiError with the API's message. */
+export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
+  const { data, error, response } = await request
   if (!response.ok) {
-    throw new ApiError(response.status, await errorMessage(response))
+    throw new ApiError(response.status, errorMessage(error, response.status))
   }
-  if (response.status === 204) {
-    return undefined as T
-  }
-  return (await response.json()) as T
+  return data as T
 }
 
-async function errorMessage(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as { detail?: unknown }
-    if (typeof body.detail === 'string') {
-      return body.detail
-    }
-  } catch {
-    // Not JSON; fall through to the generic message.
+function errorMessage(error: unknown, status: number): string {
+  const detail = (error as { detail?: unknown } | undefined)?.detail
+  if (typeof detail === 'string') {
+    return detail
   }
-  return `Request failed (${response.status})`
+  // FastAPI validation errors: [{ loc, msg, ... }]
+  if (Array.isArray(detail) && typeof detail[0]?.msg === 'string') {
+    return detail[0].msg as string
+  }
+  return `Request failed (${status})`
 }

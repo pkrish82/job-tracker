@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,10 @@ def db(engine: Engine) -> Iterator[Session]:
     """
     with engine.connect() as conn:
         outer = conn.begin()
-        session = Session(bind=conn, join_transaction_mode="create_savepoint")
+        # expire_on_commit=False matches jobtrack.db.SessionLocal.
+        session = Session(
+            bind=conn, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
         try:
             yield session
         finally:
@@ -54,12 +58,42 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(db: Session) -> Iterator[TestClient]:
+def client_factory(db: Session) -> Iterator[Callable[[], TestClient]]:
+    """Makes independent clients (separate cookie jars) that share the test session."""
+
     def _get_session() -> Iterator[Session]:
         yield db
 
     app.dependency_overrides[get_session] = _get_session
-    # https so the client stores and sends the Secure session cookie.
-    with TestClient(app, base_url="https://testserver") as c:
-        yield c
+    with ExitStack() as stack:
+
+        def make() -> TestClient:
+            # https so the client stores and sends the Secure session cookie.
+            return stack.enter_context(TestClient(app, base_url="https://testserver"))
+
+        yield make
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(client_factory: Callable[[], TestClient]) -> TestClient:
+    """An unauthenticated client."""
+    return client_factory()
+
+
+def _signed_in(client: TestClient, email: str) -> TestClient:
+    response = client.post(
+        "/auth/register", json={"email": email, "password": "correct horse battery"}
+    )
+    assert response.status_code == 201, response.text
+    return client
+
+
+@pytest.fixture
+def alice(client_factory: Callable[[], TestClient]) -> TestClient:
+    return _signed_in(client_factory(), "alice@example.com")
+
+
+@pytest.fixture
+def bob(client_factory: Callable[[], TestClient]) -> TestClient:
+    return _signed_in(client_factory(), "bob@example.com")

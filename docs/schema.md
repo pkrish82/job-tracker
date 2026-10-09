@@ -113,8 +113,12 @@ renames, and constraints more often than you would like.
 
 ## 4. Data model
 
-Enums are stored as Postgres native enums (or as text with a CHECK constraint — pick one
-and stay consistent).
+Enums are stored as text (`varchar`) with a CHECK constraint, not Postgres native enums,
+so values are easier to change later. In SQLAlchemy they are `Enum(..., native_enum=False,
+create_constraint=True)` via `models/enums.py:text_enum`, and the constraint is named
+`ck_<table>_<enum name>` (e.g. `ck_applications_status`). Alembic does not autogenerate
+CHECK changes: adding or removing a value needs a hand-written migration that drops and
+recreates the constraint.
 
 ```
 status        := saved | applied | screening | interviewing | offer
@@ -264,7 +268,7 @@ POST   /auth/login
 POST   /auth/logout
 GET    /auth/me
 
-GET    /applications        ?status=&company_id=&tag=&q=&sort=&page=&page_size=
+GET    /applications        ?status=&company_id=&tag=&q=&archived=&sort=&page=&page_size=
 POST   /applications
 GET    /applications/{id}
 PATCH  /applications/{id}
@@ -299,6 +303,21 @@ DELETE /reminders/{id}
 
 GET    /stats
 ```
+
+Notes on the list and edit endpoints (as built in step 3):
+
+- `page_size` is 1–100, default 20. `sort` is one of `created_at`, `updated_at`,
+  `applied_at`, `role_title`, each optionally prefixed with `-` for descending; the
+  default is `-created_at`. Sorting by `applied_at` puts unapplied rows last.
+- `archived=false` (the default) lists active applications; `archived=true` lists only
+  archived ones. `PATCH /applications/{id}` with `{"archived": true|false}` sets or
+  clears `archived_at`.
+- `q` is a case-insensitive substring match on role title and company name until
+  full-text search lands in step 6. `tag` arrives with tags in step 6.
+- `status` cannot be set by `POST` or `PATCH`; new applications start as `saved`, and
+  changes go through `POST /applications/{id}/status` (step 4).
+- An application's `company_id` must be one of the user's companies, otherwise `422`.
+  Deleting a company that still has applications returns `409`.
 
 `/stats` returns the funnel counts by status, overall response rate, median days to first
 response, and a count of applications with no activity in the last 14 days. It is the
@@ -358,7 +377,8 @@ this you can move considerably faster and mostly review.
 
 `companies` and `applications` with migrations. List with filters, sorting, and
 pagination. Create and edit forms on the frontend with React Hook Form + Zod. Generate
-the typed API client from `/openapi.json` and wire it into TanStack Query hooks.
+the typed API client from `/openapi.json` and wire it into TanStack Query hooks. The
+cross-user 404 test from step 2 lands here.
 
 ### Step 4 — Status and events
 

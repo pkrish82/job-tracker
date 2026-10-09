@@ -1,16 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, apiFetch } from './client'
+import { ApiError, api, type Schemas, unwrap } from './client'
 
-export type User = {
-  id: string
-  email: string
-  created_at: string
-}
-
-export type Credentials = {
-  email: string
-  password: string
-}
+export type User = Schemas['UserResponse']
+export type Credentials = Schemas['LoginRequest']
 
 const ME_KEY = ['me'] as const
 
@@ -20,7 +12,7 @@ export function useMe() {
     queryKey: ME_KEY,
     queryFn: async (): Promise<User | null> => {
       try {
-        return await apiFetch<User>('/auth/me')
+        return await unwrap(api.GET('/auth/me'))
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           return null
@@ -36,8 +28,7 @@ export function useMe() {
 function useSignIn(path: '/auth/login' | '/auth/register') {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (credentials: Credentials) =>
-      apiFetch<User>(path, { method: 'POST', body: JSON.stringify(credentials) }),
+    mutationFn: (credentials: Credentials) => unwrap(api.POST(path, { body: credentials })),
     onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
   })
 }
@@ -48,7 +39,7 @@ export const useRegister = () => useSignIn('/auth/register')
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
+    mutationFn: () => unwrap(api.POST('/auth/logout')),
     onSettled: () => {
       // Drop everything cached for this user, then mark them signed out.
       queryClient.removeQueries()

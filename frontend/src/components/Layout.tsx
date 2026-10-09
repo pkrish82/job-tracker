@@ -1,19 +1,23 @@
-import { useNavigate } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useLogout, useMe } from '../api/auth'
-import { useHealth } from '../api/health'
 
-export function HomePage() {
+export function Layout() {
   const me = useMe()
-  const health = useHealth()
   const logout = useLogout()
   const navigate = useNavigate()
 
   const onLogout = () => logout.mutate(undefined, { onSettled: () => navigate('/login') })
 
   return (
-    <main>
+    <>
       <header className="topbar">
-        <h1>JobTrack</h1>
+        <nav>
+          <strong>JobTrack</strong>
+          <NavLink to="/" end>
+            Applications
+          </NavLink>
+          <NavLink to="/companies">Companies</NavLink>
+        </nav>
         <span>
           {me.data?.email}{' '}
           <button type="button" onClick={onLogout} disabled={logout.isPending}>
@@ -21,12 +25,9 @@ export function HomePage() {
           </button>
         </span>
       </header>
-      <p>
-        API status:{' '}
-        {health.isPending && <span>checking…</span>}
-        {health.isError && <span className="error">unreachable ({health.error.message})</span>}
-        {health.isSuccess && <span className="ok">{health.data.status}</span>}
-      </p>
-    </main>
+      <main>
+        <Outlet />
+      </main>
+    </>
   )
 }

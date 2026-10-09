@@ -1,0 +1,55 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import CHAR, CheckConstraint, DateTime, ForeignKey, Index, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from jobtrack.models.base import Base
+from jobtrack.models.company import Company
+from jobtrack.models.enums import ApplicationStatus, Source, WorkMode, text_enum
+
+
+class Application(Base):
+    __tablename__ = "applications"
+    __table_args__ = (
+        CheckConstraint(
+            "salary_min IS NULL OR salary_max IS NULL OR salary_min <= salary_max",
+            name="salary_range",
+        ),
+        Index("ix_applications_user_id_status", "user_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="RESTRICT"), index=True
+    )
+    role_title: Mapped[str] = mapped_column(String)
+    location: Mapped[str | None] = mapped_column(String)
+    work_mode: Mapped[WorkMode | None] = mapped_column(text_enum(WorkMode, "work_mode"))
+    source: Mapped[Source | None] = mapped_column(text_enum(Source, "source"))
+    job_url: Mapped[str | None] = mapped_column(String)
+    salary_min: Mapped[int | None]
+    salary_max: Mapped[int | None]
+    currency: Mapped[str | None] = mapped_column(CHAR(3))  # ISO 4217
+    # Changed only through the status service function (step 4), never assigned directly.
+    status: Mapped[ApplicationStatus] = mapped_column(
+        text_enum(ApplicationStatus, "status"),
+        default=ApplicationStatus.SAVED,
+        server_default=ApplicationStatus.SAVED.value,
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    company: Mapped[Company] = relationship(lazy="raise")
+
+
+Index(
+    "ix_applications_user_id_created_at",
+    Application.user_id,
+    Application.created_at.desc(),
+)

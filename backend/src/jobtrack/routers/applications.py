@@ -1,0 +1,71 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response, status
+
+from jobtrack.deps import CurrentUser, DbSession, PageParams
+from jobtrack.models import ApplicationStatus
+from jobtrack.schemas.applications import (
+    ApplicationCreate,
+    ApplicationResponse,
+    ApplicationSort,
+    ApplicationUpdate,
+)
+from jobtrack.schemas.common import Page
+from jobtrack.services import applications as service
+
+router = APIRouter(prefix="/applications", tags=["applications"])
+
+
+@router.get("")
+def list_applications(
+    user: CurrentUser,
+    db: DbSession,
+    pagination: PageParams,
+    status_: Annotated[ApplicationStatus | None, Query(alias="status")] = None,
+    company_id: uuid.UUID | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    archived: bool = False,
+    sort: ApplicationSort = ApplicationSort.CREATED_DESC,
+) -> Page[ApplicationResponse]:
+    filters = service.ApplicationFilters(
+        status=status_, company_id=company_id, q=q, archived=archived, sort=sort
+    )
+    items, total = service.list_applications(
+        db, user.id, filters, page=pagination.page, page_size=pagination.page_size
+    )
+    return Page(
+        items=[ApplicationResponse.model_validate(a) for a in items],
+        total=total,
+        page=pagination.page,
+        page_size=pagination.page_size,
+    )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_application(
+    body: ApplicationCreate, user: CurrentUser, db: DbSession
+) -> ApplicationResponse:
+    return ApplicationResponse.model_validate(service.create_application(db, user.id, body))
+
+
+@router.get("/{application_id}")
+def get_application(
+    application_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> ApplicationResponse:
+    return ApplicationResponse.model_validate(service.get_application(db, user.id, application_id))
+
+
+@router.patch("/{application_id}")
+def update_application(
+    application_id: uuid.UUID, body: ApplicationUpdate, user: CurrentUser, db: DbSession
+) -> ApplicationResponse:
+    return ApplicationResponse.model_validate(
+        service.update_application(db, user.id, application_id, body)
+    )
+
+
+@router.delete("/{application_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_application(application_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    service.delete_application(db, user.id, application_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
