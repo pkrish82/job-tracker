@@ -7,6 +7,7 @@ import { ApplicationFormPage } from './routes/ApplicationFormPage'
 import { ApplicationsPage } from './routes/ApplicationsPage'
 import { BoardPage } from './routes/BoardPage'
 import { CompaniesPage } from './routes/CompaniesPage'
+import { StatsPage } from './routes/StatsPage'
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
           <Route path="/applications/:id" element={<ApplicationDetailPage />} />
           <Route path="/applications/:id/edit" element={<ApplicationFormPage />} />
           <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/stats" element={<StatsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

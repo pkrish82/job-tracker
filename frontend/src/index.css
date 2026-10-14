@@ -7,6 +7,8 @@
   --accent: #0969da;
   --ok: #1a7f37;
   --error: #cf222e;
+  /* Chart token: one series hue per mode, validated against --bg (dataviz palette slot 1). */
+  --series-1: #2a78d6;
 
   font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -24,6 +26,7 @@
     --accent: #4493f8;
     --ok: #3fb950;
     --error: #f85149;
+    --series-1: #3987e5;
   }
 }
 
@@ -390,6 +393,147 @@ h2 {
 .card select {
   margin-top: 0.25rem;
   font-size: 0.875rem;
+}
+
+/* Stats */
+
+.small {
+  font-size: 0.875rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.tile-label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.tile-value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0.25rem 0;
+}
+
+.tile-note {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.viz {
+  margin: 0;
+  max-width: 44rem;
+}
+
+.viz-group + .viz-group {
+  margin-top: 1rem;
+}
+
+.viz-group-title {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.viz-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem; /* hit target taller than the 20px bar */
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.viz-row:hover,
+.viz-row:focus-visible,
+.viz-row.is-active {
+  background: var(--surface);
+}
+
+.viz-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.viz-label {
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.viz-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.25rem;
+  /* Leave room for the tip label even when the bar is at full length. */
+  padding-right: 2.5rem;
+}
+
+.viz-bar {
+  height: 20px;
+  min-width: 2px;
+  background: var(--series-1);
+  border-radius: 0 4px 4px 0; /* square at the baseline, rounded at the data end */
+}
+
+.viz-row.is-active .viz-bar {
+  filter: brightness(1.12);
+}
+
+.viz-value {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.viz-tooltip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 1;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  pointer-events: none;
+}
+
+.viz-table {
+  margin-top: 1rem;
+}
+
+.viz-table summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.viz-table table {
+  margin-top: 0.5rem;
+  max-width: 24rem;
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Auth */

@@ -18,6 +18,7 @@ export function Layout() {
           </NavLink>
           <NavLink to="/board">Board</NavLink>
           <NavLink to="/companies">Companies</NavLink>
+          <NavLink to="/stats">Stats</NavLink>
         </nav>
         <span>
           {me.data?.email}{' '}

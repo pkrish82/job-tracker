@@ -197,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -461,6 +478,25 @@ export interface components {
          * @enum {string}
          */
         Source: "linkedin" | "referral" | "recruiter" | "direct" | "other";
+        /** StatsResponse */
+        StatsResponse: {
+            /** Funnel */
+            funnel: components["schemas"]["StatusCount"][];
+            /** Total */
+            total: number;
+            /** Applied */
+            applied: number;
+            /** Responded */
+            responded: number;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Median Days To First Response */
+            median_days_to_first_response: number | null;
+            /** Stale */
+            stale: number;
+            /** Stale After Days */
+            stale_after_days: number;
+        };
         /** StatusChangeRequest */
         StatusChangeRequest: {
             to_status: components["schemas"]["ApplicationStatus"];
@@ -468,6 +504,12 @@ export interface components {
             occurred_at?: string | null;
             /** Summary */
             summary?: string | null;
+        };
+        /** StatusCount */
+        StatusCount: {
+            status: components["schemas"]["ApplicationStatus"];
+            /** Count */
+            count: number;
         };
         /** UserResponse */
         UserResponse: {
@@ -1067,6 +1109,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                jobtrack_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -343,6 +343,23 @@ endpoint that makes the app genuinely useful, and it forces real SQL — aggrega
 filtered counts, and a window function or lateral join for "first response per
 application."
 
+Definitions (as built in step 5, `services/stats.py`):
+
+- **Funnel**: the current status of every application, archived ones included, as one
+  row per status in pipeline order (zero-filled).
+- **Applied**: applications with `applied_at` set. This is the response-rate
+  denominator; never-applied applications are excluded.
+- **Response**: the first `status_change` event into `screening`, `interviewing`,
+  `offer`, or `rejected` at or after `applied_at` (a `LEFT JOIN LATERAL ... ORDER BY
+  occurred_at LIMIT 1`). Moves to `ghosted` or `withdrawn` are not responses, and a
+  response dated before `applied_at` is ignored.
+- **Response rate**: responded / applied, or `null` when nothing has been applied.
+- **Median days to first response**: `percentile_cont(0.5)` over (first response −
+  `applied_at`) in days, rounded to one decimal; `null` with no responses.
+- **Stale**: open applications (not `rejected`/`withdrawn`/`ghosted`, not archived)
+  whose last activity — the later of `created_at` and their newest event's
+  `occurred_at` — is more than 14 days ago. Edits alone do not count as activity.
+
 ---
 
 ## 6. Authentication
