@@ -3,10 +3,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
-from sqlalchemy.orm import Session
 
-from jobtrack.models import Application, ApplicationStatus
 from tests.helpers import create_application, create_company
 
 
@@ -111,17 +108,12 @@ def test_list_only_shows_own_applications(
     assert body["total"] == 1
 
 
-def test_list_filters(alice: TestClient, acme: dict[str, Any], db: Session) -> None:
+def test_list_filters(alice: TestClient, acme: dict[str, Any]) -> None:
     globex = create_company(alice, "Globex")
     engineer = create_application(alice, acme["id"], "Engineer")
     create_application(alice, acme["id"], "Designer")
     create_application(alice, globex["id"], "Manager")
-    # No status endpoint until step 4, so set it directly.
-    db.execute(
-        update(Application)
-        .where(Application.id == uuid.UUID(engineer["id"]))
-        .values(status=ApplicationStatus.APPLIED)
-    )
+    alice.post(f"/applications/{engineer['id']}/status", json={"to_status": "applied"})
 
     by_status = alice.get("/applications", params={"status": "applied"}).json()
     by_company = alice.get(

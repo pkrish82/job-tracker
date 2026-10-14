@@ -8,6 +8,11 @@ export type ApplicationStatus = Schemas['ApplicationStatus']
 export type ApplicationSort = Schemas['ApplicationSort']
 export type WorkMode = Schemas['WorkMode']
 export type Source = Schemas['Source']
+export type AppEvent = Schemas['EventResponse']
+export type EventCreate = Schemas['EventCreate']
+export type StatusChange = Schemas['StatusChangeRequest']
+/** Kinds a user can add by hand; status_change only comes from a status change. */
+export type ManualEventKind = Exclude<Schemas['EventKind'], 'status_change'>
 
 export type ApplicationListParams = {
   status?: ApplicationStatus
@@ -39,6 +44,13 @@ export const SOURCES = [
   'direct',
   'other',
 ] as const satisfies readonly Source[]
+
+export const MANUAL_EVENT_KINDS = [
+  'note',
+  'interview',
+  'email',
+  'call',
+] as const satisfies readonly ManualEventKind[]
 
 export const SORTS: { value: ApplicationSort; label: string }[] = [
   { value: '-created_at', label: 'Newest first' },
@@ -92,6 +104,49 @@ export function useUpdateApplication() {
     mutationFn: ({ id, body }: { id: string; body: ApplicationUpdate }) =>
       unwrap(
         api.PATCH('/applications/{application_id}', {
+          params: { path: { application_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+/** The single way to change status: the API also records a status_change event. */
+export function useChangeStatus() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: StatusChange }) =>
+      unwrap(
+        api.POST('/applications/{application_id}/status', {
+          params: { path: { application_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+// Under the 'applications' key so any application change also refreshes timelines.
+export function useEvents(id: string, page: number, pageSize = 20) {
+  return useQuery({
+    queryKey: [...KEY, 'events', id, page, pageSize],
+    queryFn: () =>
+      unwrap(
+        api.GET('/applications/{application_id}/events', {
+          params: { path: { application_id: id }, query: { page, page_size: pageSize } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAddEvent() {
+  const invalidate = useInvalidateApplications()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: EventCreate }) =>
+      unwrap(
+        api.POST('/applications/{application_id}/events', {
           params: { path: { application_id: id } },
           body,
         }),

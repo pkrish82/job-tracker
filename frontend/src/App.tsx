@@ -2,8 +2,10 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AuthForm } from './components/AuthForm'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
+import { ApplicationDetailPage } from './routes/ApplicationDetailPage'
 import { ApplicationFormPage } from './routes/ApplicationFormPage'
 import { ApplicationsPage } from './routes/ApplicationsPage'
+import { BoardPage } from './routes/BoardPage'
 import { CompaniesPage } from './routes/CompaniesPage'
 
 function App() {
@@ -14,8 +16,10 @@ function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route path="/" element={<ApplicationsPage />} />
+          <Route path="/board" element={<BoardPage />} />
           <Route path="/applications/new" element={<ApplicationFormPage />} />
-          <Route path="/applications/:id" element={<ApplicationFormPage />} />
+          <Route path="/applications/:id" element={<ApplicationDetailPage />} />
+          <Route path="/applications/:id/edit" element={<ApplicationFormPage />} />
           <Route path="/companies" element={<CompaniesPage />} />
         </Route>
       </Route>

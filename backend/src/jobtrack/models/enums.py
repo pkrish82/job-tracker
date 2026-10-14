@@ -34,6 +34,14 @@ class Source(StrEnum):
     OTHER = "other"
 
 
+class EventKind(StrEnum):
+    STATUS_CHANGE = "status_change"
+    INTERVIEW = "interview"
+    EMAIL = "email"
+    CALL = "call"
+    NOTE = "note"
+
+
 def text_enum(enum: type[StrEnum], name: str) -> Enum:
     """A VARCHAR column type holding the enum's values, with a CHECK constraint `ck_*_<name>`."""
     return Enum(

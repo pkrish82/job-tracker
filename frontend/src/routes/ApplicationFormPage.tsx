@@ -72,7 +72,7 @@ function toValues(a?: Application): FormValues {
   }
 }
 
-/** Create (`/applications/new`) or edit (`/applications/:id`) an application. */
+/** Create (`/applications/new`) or edit (`/applications/:id/edit`) an application. */
 export function ApplicationFormPage() {
   const { id } = useParams()
   const application = useApplication(id)
@@ -107,19 +107,17 @@ function ApplicationForm({ application }: { application?: Application }) {
 
   const onSubmit = form.handleSubmit(async (values) => {
     const body = toBody(values)
-    if (application) {
-      await update.mutateAsync({ id: application.id, body })
-    } else {
-      await create.mutateAsync(body)
-    }
-    navigate('/')
+    const saved = application
+      ? await update.mutateAsync({ id: application.id, body })
+      : await create.mutateAsync(body)
+    navigate(`/applications/${saved.id}`)
   })
 
   const toggleArchive = () => {
     if (application) {
       update.mutate(
         { id: application.id, body: { archived: application.archived_at === null } },
-        { onSuccess: () => navigate('/') },
+        { onSuccess: () => navigate(`/applications/${application.id}`) },
       )
     }
   }
@@ -136,7 +134,9 @@ function ApplicationForm({ application }: { application?: Application }) {
     <form className="stack" onSubmit={onSubmit} noValidate>
       <div className="page-header">
         <h1>{application ? 'Edit application' : 'New application'}</h1>
-        <Link to="/">Back to list</Link>
+        <Link to={application ? `/applications/${application.id}` : '/'}>
+          {application ? 'Cancel' : 'Back to list'}
+        </Link>
       </div>
       {application && (
         <p className="muted">

@@ -12,7 +12,9 @@ from jobtrack.schemas.applications import (
     ApplicationUpdate,
 )
 from jobtrack.schemas.common import Page
+from jobtrack.schemas.events import EventCreate, EventResponse, StatusChangeRequest
 from jobtrack.services import applications as service
+from jobtrack.services import events as events_service
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
@@ -69,3 +71,34 @@ def update_application(
 def delete_application(application_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
     service.delete_application(db, user.id, application_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{application_id}/status")
+def change_status(
+    application_id: uuid.UUID, body: StatusChangeRequest, user: CurrentUser, db: DbSession
+) -> ApplicationResponse:
+    return ApplicationResponse.model_validate(
+        events_service.change_status(db, user.id, application_id, body)
+    )
+
+
+@router.get("/{application_id}/events")
+def list_events(
+    application_id: uuid.UUID, user: CurrentUser, db: DbSession, pagination: PageParams
+) -> Page[EventResponse]:
+    items, total = events_service.list_events(
+        db, user.id, application_id, page=pagination.page, page_size=pagination.page_size
+    )
+    return Page(
+        items=[EventResponse.model_validate(e) for e in items],
+        total=total,
+        page=pagination.page,
+        page_size=pagination.page_size,
+    )
+
+
+@router.post("/{application_id}/events", status_code=status.HTTP_201_CREATED)
+def add_event(
+    application_id: uuid.UUID, body: EventCreate, user: CurrentUser, db: DbSession
+) -> EventResponse:
+    return EventResponse.model_validate(events_service.add_event(db, user.id, application_id, body))

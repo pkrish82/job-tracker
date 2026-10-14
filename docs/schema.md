@@ -200,7 +200,10 @@ Indexes: `(user_id, status)`, `(user_id, created_at desc)`, `(company_id)`.
 | summary        | text        | nullable                    |
 | created_at     | timestamptz |                             |
 
-Index: `(application_id, occurred_at desc)`.
+Index: `(application_id, occurred_at desc)`. A CHECK constraint
+(`ck_events_status_change_fields`) requires `from_status` and `to_status` on
+`status_change` rows and forbids them on every other kind. Events have no `user_id`;
+ownership is enforced by first loading the application scoped to the user.
 
 ### contacts
 
@@ -318,6 +321,21 @@ Notes on the list and edit endpoints (as built in step 3):
   changes go through `POST /applications/{id}/status` (step 4).
 - An application's `company_id` must be one of the user's companies, otherwise `422`.
   Deleting a company that still has applications returns `409`.
+
+Notes on status and events (as built in step 4):
+
+- `POST /applications/{id}/status` is the only way to change status. It runs
+  `services/events.py:change_status`, which sets the status and appends a
+  `status_change` event in one transaction, and returns the updated application.
+  `tests/test_design_rules.py` fails if any other code assigns `.status`.
+- Changing to the current status returns `422`. Any other transition is allowed, so
+  users can correct mistakes. The new status always wins, even when `occurred_at` is
+  backdated before earlier events.
+- Moving to `applied` fills in `applied_at` (from `occurred_at`) only when it is empty.
+- `occurred_at` must be timezone-aware and defaults to now; it is stored in UTC.
+- `GET /applications/{id}/events` is paginated, newest first. `POST .../events` adds a
+  manual `interview`, `email`, `call`, or `note` entry with a required `summary`;
+  `kind: status_change` is rejected with `422`. Events cannot be edited or deleted yet.
 
 `/stats` returns the funnel counts by status, overall response rate, median days to first
 response, and a count of applications with no activity in the last 14 days. It is the

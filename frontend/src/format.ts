@@ -4,6 +4,10 @@ export function formatDate(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleDateString() : '—'
 }
 
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
 /** ISO timestamp → local `YYYY-MM-DD` for a date input. */
 export function toDateInput(iso: string | null | undefined): string {
   if (!iso) {
