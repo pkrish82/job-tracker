@@ -119,7 +119,7 @@ def test_list_filters(alice: TestClient, acme: dict[str, Any]) -> None:
     by_company = alice.get(
         "/applications", params={"company_id": globex["id"], "sort": "role_title"}
     ).json()
-    by_title = alice.get("/applications", params={"q": "sign"}).json()
+    by_title = alice.get("/applications", params={"q": "desig"}).json()
     by_company_name = alice.get(
         "/applications", params={"q": "GLOBEX", "sort": "role_title"}
     ).json()

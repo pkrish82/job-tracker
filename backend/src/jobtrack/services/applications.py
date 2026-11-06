@@ -3,14 +3,25 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, UnaryExpression, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    UnaryExpression,
+    false,
+    func,
+    literal_column,
+    select,
+)
 from sqlalchemy.orm import Session, joinedload
 
-from jobtrack.models import Application, ApplicationStatus, Company
+from jobtrack.models import Application, ApplicationStatus
 from jobtrack.schemas.applications import ApplicationCreate, ApplicationSort, ApplicationUpdate
 from jobtrack.services.companies import get_company
 from jobtrack.services.errors import InvalidInputError, NotFoundError
-from jobtrack.services.search import contains_pattern
+from jobtrack.services.search import prefix_tsquery
+
+# Must match the configuration the search_vector triggers use.
+SEARCH_CONFIG: ColumnElement[Any] = literal_column("'english'::regconfig")
 
 SORT_ORDER: dict[ApplicationSort, UnaryExpression[Any]] = {
     ApplicationSort.CREATED_DESC: Application.created_at.desc(),
@@ -30,7 +41,7 @@ class ApplicationFilters:
     company_id: uuid.UUID | None = None
     q: str | None = None
     archived: bool = False
-    sort: ApplicationSort = ApplicationSort.CREATED_DESC
+    sort: ApplicationSort | None = None  # best match when searching, otherwise newest first
 
 
 def _owned(user_id: uuid.UUID) -> Select[tuple[Application]]:
@@ -50,16 +61,28 @@ def _filtered(user_id: uuid.UUID, filters: ApplicationFilters) -> Select[tuple[A
         query = query.where(Application.status == filters.status)
     if filters.company_id is not None:
         query = query.where(Application.company_id == filters.company_id)
-    if filters.q:
-        pattern = contains_pattern(filters.q)
-        # Simple substring search for now; full-text search arrives in step 6.
-        query = query.join(Company, Company.id == Application.company_id).where(
-            or_(
-                Application.role_title.ilike(pattern, escape="\\"),
-                Company.name.ilike(pattern, escape="\\"),
-            )
+    if filters.q and filters.q.strip():
+        tsquery = _tsquery(filters.q)
+        # Text with no words at all (e.g. "!!!") matches nothing.
+        query = query.where(
+            Application.search_vector.op("@@")(tsquery) if tsquery is not None else false()
         )
     return query
+
+
+def _tsquery(q: str | None) -> ColumnElement[Any] | None:
+    terms = prefix_tsquery(q) if q else None
+    return func.to_tsquery(SEARCH_CONFIG, terms) if terms else None
+
+
+def _order_by(filters: ApplicationFilters) -> ColumnElement[Any]:
+    tsquery = _tsquery(filters.q)
+    sort = filters.sort or ApplicationSort.RELEVANCE
+    if sort is ApplicationSort.RELEVANCE:
+        if tsquery is None:
+            return SORT_ORDER[ApplicationSort.CREATED_DESC]
+        return func.ts_rank(Application.search_vector, tsquery).desc()
+    return SORT_ORDER[sort]
 
 
 def list_applications(
@@ -69,7 +92,7 @@ def list_applications(
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     items = db.scalars(
         query.options(joinedload(Application.company))
-        .order_by(SORT_ORDER[filters.sort], Application.id)
+        .order_by(_order_by(filters), Application.id)
         .limit(page_size)
         .offset((page - 1) * page_size)
     ).all()

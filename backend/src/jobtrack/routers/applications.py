@@ -28,7 +28,7 @@ def list_applications(
     company_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     archived: bool = False,
-    sort: ApplicationSort = ApplicationSort.CREATED_DESC,
+    sort: ApplicationSort | None = None,
 ) -> Page[ApplicationResponse]:
     filters = service.ApplicationFilters(
         status=status_, company_id=company_id, q=q, archived=archived, sort=sort

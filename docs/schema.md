@@ -184,8 +184,16 @@ Unique on `(user_id, name)`. Two users may both track "Acme"; one user may not.
 | archived_at | timestamptz | nullable, soft archive       |
 | created_at  | timestamptz |                              |
 | updated_at  | timestamptz | touched on update            |
+| search_vector | tsvector  | trigger-maintained, see below |
 
-Indexes: `(user_id, status)`, `(user_id, created_at desc)`, `(company_id)`.
+Indexes: `(user_id, status)`, `(user_id, created_at desc)`, `(company_id)`, and a GIN
+index on `search_vector`.
+
+`search_vector` holds the role title and company name (weight A) and the company notes
+and timeline summaries (weight C), using the `english` configuration. It spans three
+tables, so a generated column cannot build it. Triggers on `applications`, `companies`,
+and `events` keep it current; they live in a hand-written migration because Alembic
+cannot autogenerate triggers. The app never sets or loads this column.
 
 ### events
 
@@ -315,8 +323,15 @@ Notes on the list and edit endpoints (as built in step 3):
 - `archived=false` (the default) lists active applications; `archived=true` lists only
   archived ones. `PATCH /applications/{id}` with `{"archived": true|false}` sets or
   clears `archived_at`.
-- `q` is a case-insensitive substring match on role title and company name until
-  full-text search lands in step 6. `tag` arrives with tags in step 6.
+- `q` is full-text search over `search_vector`. Every word must match, each as a stemmed
+  prefix, in any order: `back eng` finds "Backend Engineer", and `engineers` finds
+  "Engineer". It does not match the middle of a word, and common words such as "the"
+  are ignored, so a search of only those finds nothing. Punctuation is treated as a
+  separator and never causes an error. Quoted phrases and `OR` are not supported.
+- `sort` also accepts `relevance`, which is the default while searching. Without `q` it
+  means newest first.
+- `GET /companies?q=` remains a case-insensitive substring match on the company name.
+  `tag` arrives with tags in step 6.
 - `status` cannot be set by `POST` or `PATCH`; new applications start as `saved`, and
   changes go through `POST /applications/{id}/status` (step 4).
 - An application's `company_id` must be one of the user's companies, otherwise `422`.
@@ -429,8 +444,8 @@ The funnel and response-rate queries, and a small dashboard. Write these as expl
 
 Pick up in whatever order appeals:
 
-- Full-text search over role title, company name, and notes: a `tsvector` column
-  maintained by a trigger or generated column, with a GIN index.
+- Done: full-text search over role title, company name, company notes, and timeline
+  summaries: a `tsvector` column maintained by triggers, with a GIN index.
 - Tags and contacts.
 - File uploads for resume and cover-letter versions.
 - A scheduled job (APScheduler or arq) that creates reminders for applications with no

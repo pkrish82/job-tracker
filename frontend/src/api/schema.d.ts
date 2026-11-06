@@ -284,7 +284,7 @@ export interface components {
          * ApplicationSort
          * @enum {string}
          */
-        ApplicationSort: "-created_at" | "created_at" | "-updated_at" | "updated_at" | "-applied_at" | "applied_at" | "role_title" | "-role_title";
+        ApplicationSort: "-created_at" | "created_at" | "-updated_at" | "updated_at" | "-applied_at" | "applied_at" | "role_title" | "-role_title" | "relevance";
         /**
          * ApplicationStatus
          * @enum {string}
@@ -844,7 +844,7 @@ export interface operations {
                 company_id?: string | null;
                 q?: string | null;
                 archived?: boolean;
-                sort?: components["schemas"]["ApplicationSort"];
+                sort?: components["schemas"]["ApplicationSort"] | null;
                 page?: number;
                 page_size?: number;
             };

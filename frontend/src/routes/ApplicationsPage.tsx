@@ -33,6 +33,11 @@ export function ApplicationsPage() {
   const applications = useApplications(params)
   const companies = useCompanies({ page_size: 100 })
   const [query, setQuery] = useState(params.q ?? '')
+  // The API defaults to best match while searching and newest first otherwise.
+  const selectedSort =
+    params.sort === 'relevance' && !params.q
+      ? '-created_at'
+      : (params.sort ?? (params.q ? 'relevance' : '-created_at'))
 
   const update = (changes: Record<string, string | undefined>) => {
     setSearch((current) => {
@@ -69,7 +74,7 @@ export function ApplicationsPage() {
         <form onSubmit={onSearch} role="search">
           <input
             type="search"
-            placeholder="Search role or company"
+            placeholder="Search role, company, notes"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search"
@@ -101,9 +106,10 @@ export function ApplicationsPage() {
         </select>
         <select
           aria-label="Sort"
-          value={params.sort ?? '-created_at'}
+          value={selectedSort}
           onChange={(e) => update({ sort: e.target.value })}
         >
+          {params.q && <option value="relevance">Best match</option>}
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}

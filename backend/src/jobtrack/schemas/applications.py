@@ -24,6 +24,7 @@ class ApplicationSort(StrEnum):
     APPLIED_ASC = "applied_at"
     ROLE_ASC = "role_title"
     ROLE_DESC = "-role_title"
+    RELEVANCE = "relevance"
 
 
 class _ApplicationFields(BaseModel):
