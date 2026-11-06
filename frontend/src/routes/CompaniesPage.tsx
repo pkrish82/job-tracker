@@ -10,12 +10,13 @@ import {
   useUpdateCompany,
 } from '../api/companies'
 import { Pagination } from '../components/Pagination'
+import { HTTP_URL_MESSAGE, OPTIONAL_HTTP_URL } from '../format'
 
 const PAGE_SIZE = 20
 
 const companySchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(200),
-  website: z.string().trim().max(2048),
+  website: z.string().trim().max(2048).regex(OPTIONAL_HTTP_URL, HTTP_URL_MESSAGE),
   notes: z.string().trim().max(10_000),
 })
 
@@ -165,6 +166,7 @@ function CompanyForm({ company, submitLabel, onDone }: CompanyFormProps) {
       <label>
         Website
         <input type="url" {...form.register('website')} />
+        {errors.website && <small className="error">{errors.website.message}</small>}
       </label>
       <label className="wide">
         Notes

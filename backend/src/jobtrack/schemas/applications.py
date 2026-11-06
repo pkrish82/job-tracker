@@ -6,11 +6,11 @@ from typing import Annotated, Self
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from jobtrack.models.enums import ApplicationStatus, Source, WorkMode
+from jobtrack.schemas.common import HttpUrlStr
 from jobtrack.schemas.companies import CompanySummary
 
 RoleTitle = Annotated[str, Field(min_length=1, max_length=200)]
 ShortText = Annotated[str, Field(max_length=200)]
-Url = Annotated[str, Field(max_length=2048)]
 Salary = Annotated[int, Field(ge=0, le=100_000_000)]
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
 
@@ -56,7 +56,7 @@ class ApplicationCreate(_ApplicationFields):
     location: ShortText | None = None
     work_mode: WorkMode | None = None
     source: Source | None = None
-    job_url: Url | None = None
+    job_url: HttpUrlStr | None = None
     salary_min: Salary | None = None
     salary_max: Salary | None = None
     currency: Currency | None = None
@@ -71,7 +71,7 @@ class ApplicationUpdate(_ApplicationFields):
     location: ShortText | None = None
     work_mode: WorkMode | None = None
     source: Source | None = None
-    job_url: Url | None = None
+    job_url: HttpUrlStr | None = None
     salary_min: Salary | None = None
     salary_max: Salary | None = None
     currency: Currency | None = None

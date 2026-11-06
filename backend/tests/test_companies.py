@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.helpers import create_application, create_company
@@ -18,6 +19,32 @@ def test_create_company(alice: TestClient) -> None:
 def test_create_company_rejects_blank_name_and_unknown_fields(alice: TestClient) -> None:
     assert alice.post("/companies", json={"name": "   "}).status_code == 422
     assert alice.post("/companies", json={"name": "A", "user_id": "x"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "website",
+    ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "acme.com", "ftp://acme.com", "http://a b"],
+)
+def test_website_must_be_http_or_https(alice: TestClient, website: str) -> None:
+    company = create_company(alice, "Acme")
+
+    assert alice.post("/companies", json={"name": "B", "website": website}).status_code == 422
+    assert alice.patch(f"/companies/{company['id']}", json={"website": website}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "website", ["https://acme.com", "http://acme.com/jobs?a=1", "HTTPS://acme.com"]
+)
+def test_website_accepts_http_and_https(alice: TestClient, website: str) -> None:
+    assert create_company(alice, "Acme", website=website)["website"] == website
+
+
+def test_website_can_be_cleared(alice: TestClient) -> None:
+    company = create_company(alice, "Acme", website="https://acme.com")
+
+    response = alice.patch(f"/companies/{company['id']}", json={"website": None})
+
+    assert response.json()["website"] is None
 
 
 def test_duplicate_company_name_conflicts(alice: TestClient) -> None:

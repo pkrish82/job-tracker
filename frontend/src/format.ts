@@ -1,3 +1,7 @@
+/** Blank, or an http(s) URL. Same rule as HttpUrlStr in the backend's schemas/common.py. */
+export const OPTIONAL_HTTP_URL = /^(https?:\/\/\S+)?$/i
+export const HTTP_URL_MESSAGE = 'Must start with http:// or https://'
+
 // Timestamps arrive from the API in UTC; formatting into local time happens here.
 
 export function formatDate(iso: string | null | undefined): string {

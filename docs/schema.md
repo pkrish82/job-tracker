@@ -332,6 +332,10 @@ Notes on the list and edit endpoints (as built in step 3):
   means newest first.
 - `GET /companies?q=` remains a case-insensitive substring match on the company name.
   `tag` arrives with tags in step 6.
+- URLs rendered as links (`companies.website`, `applications.job_url`) must start with
+  `http://` or `https://`, otherwise `422` (`schemas/common.py:HttpUrlStr`). The check
+  runs on input only, so older stored values still read back but must be corrected
+  before that form can be saved again.
 - `status` cannot be set by `POST` or `PATCH`; new applications start as `saved`, and
   changes go through `POST /applications/{id}/status` (step 4).
 - An application's `company_id` must be one of the user's companies, otherwise `422`.

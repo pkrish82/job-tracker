@@ -4,8 +4,9 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from jobtrack.schemas.common import HttpUrlStr
+
 Name = Annotated[str, Field(min_length=1, max_length=200)]
-Url = Annotated[str, Field(max_length=2048)]
 Notes = Annotated[str, Field(max_length=10_000)]
 
 
@@ -13,7 +14,7 @@ class CompanyCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     name: Name
-    website: Url | None = None
+    website: HttpUrlStr | None = None
     notes: Notes | None = None
 
 
@@ -23,7 +24,7 @@ class CompanyUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     name: Name | None = None
-    website: Url | None = None
+    website: HttpUrlStr | None = None
     notes: Notes | None = None
 
     @model_validator(mode="after")

@@ -165,6 +165,32 @@ def test_sort_by_applied_at_puts_unapplied_last(alice: TestClient, acme: dict[st
     assert titles(oldest) == ["early", "late", "never"]
 
 
+@pytest.mark.parametrize(
+    "job_url", ["javascript:alert(1)", "JAVASCRIPT:alert(1)", "jobs.acme.com", "ftp://acme.com"]
+)
+def test_job_url_must_be_http_or_https(
+    alice: TestClient, acme: dict[str, Any], job_url: str
+) -> None:
+    created = create_application(alice, acme["id"])
+    body = {"company_id": acme["id"], "role_title": "Engineer", "job_url": job_url}
+
+    assert alice.post("/applications", json=body).status_code == 422
+    assert (
+        alice.patch(f"/applications/{created['id']}", json={"job_url": job_url}).status_code == 422
+    )
+
+
+def test_job_url_accepts_http_and_https_and_can_be_cleared(
+    alice: TestClient, acme: dict[str, Any]
+) -> None:
+    created = create_application(alice, acme["id"], job_url="https://acme.com/jobs/1")
+    url = f"/applications/{created['id']}"
+
+    assert created["job_url"] == "https://acme.com/jobs/1"
+    assert alice.patch(url, json={"job_url": "http://acme.com/2"}).status_code == 200
+    assert alice.patch(url, json={"job_url": None}).json()["job_url"] is None
+
+
 def test_update_application(alice: TestClient, acme: dict[str, Any]) -> None:
     created = create_application(alice, acme["id"], location="Berlin")
 

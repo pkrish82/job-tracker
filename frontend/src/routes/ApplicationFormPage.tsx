@@ -13,7 +13,14 @@ import {
   useUpdateApplication,
 } from '../api/applications'
 import { useCompanies } from '../api/companies'
-import { formatDate, fromDateInput, label, toDateInput } from '../format'
+import {
+  formatDate,
+  fromDateInput,
+  HTTP_URL_MESSAGE,
+  label,
+  OPTIONAL_HTTP_URL,
+  toDateInput,
+} from '../format'
 
 // Form values are the raw input strings; toBody() converts them for the API.
 const formSchema = z
@@ -23,7 +30,7 @@ const formSchema = z
     location: z.string().trim().max(200),
     work_mode: z.enum(['', ...WORK_MODES]),
     source: z.enum(['', ...SOURCES]),
-    job_url: z.string().trim().max(2048),
+    job_url: z.string().trim().max(2048).regex(OPTIONAL_HTTP_URL, HTTP_URL_MESSAGE),
     salary_min: z.string().trim().regex(/^\d*$/, 'Whole number'),
     salary_max: z.string().trim().regex(/^\d*$/, 'Whole number'),
     currency: z
@@ -202,6 +209,7 @@ function ApplicationForm({ application }: { application?: Application }) {
         <label>
           Job posting URL
           <input type="url" {...form.register('job_url')} />
+          {errors.job_url && <small className="error">{errors.job_url.message}</small>}
         </label>
 
         <label>
