@@ -42,6 +42,12 @@ class EventKind(StrEnum):
     NOTE = "note"
 
 
+class DocumentKind(StrEnum):
+    RESUME = "resume"
+    COVER_LETTER = "cover_letter"
+    PORTFOLIO = "portfolio"
+
+
 def text_enum(enum: type[StrEnum], name: str) -> Enum:
     """A VARCHAR column type holding the enum's values, with a CHECK constraint `ck_*_<name>`."""
     return Enum(

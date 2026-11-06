@@ -2,7 +2,8 @@ from jobtrack.models.application import Application
 from jobtrack.models.base import Base
 from jobtrack.models.company import Company
 from jobtrack.models.contact import Contact
-from jobtrack.models.enums import ApplicationStatus, EventKind, Source, WorkMode
+from jobtrack.models.document import Document
+from jobtrack.models.enums import ApplicationStatus, DocumentKind, EventKind, Source, WorkMode
 from jobtrack.models.event import Event
 from jobtrack.models.session import UserSession
 from jobtrack.models.tag import Tag, application_tags
@@ -14,6 +15,8 @@ __all__ = [
     "Base",
     "Company",
     "Contact",
+    "Document",
+    "DocumentKind",
     "Event",
     "EventKind",
     "Source",

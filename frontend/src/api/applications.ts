@@ -88,7 +88,12 @@ export function useApplication(id: string | undefined) {
 
 function useInvalidateApplications() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: KEY })
+  // Documents embed the role title and move to the library when an application is deleted.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: KEY }),
+      queryClient.invalidateQueries({ queryKey: ['documents'] }),
+    ])
 }
 
 export function useCreateApplication() {

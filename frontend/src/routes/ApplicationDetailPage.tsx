@@ -14,6 +14,8 @@ import {
   useEvents,
 } from '../api/applications'
 import { useContacts } from '../api/contacts'
+import { useDocuments } from '../api/documents'
+import { DocumentList, DocumentUploadForm } from '../components/Documents'
 import { Pagination } from '../components/Pagination'
 import { TagEditor } from '../components/TagEditor'
 import { formatDate, formatDateTime, formatSalary, fromDateInput, label } from '../format'
@@ -85,8 +87,26 @@ export function ApplicationDetailPage() {
 
       <CompanyContacts companyId={a.company.id} companyName={a.company.name} />
 
+      <ApplicationDocuments applicationId={a.id} />
+
       <Timeline applicationId={a.id} />
     </div>
+  )
+}
+
+function ApplicationDocuments({ applicationId }: { applicationId: string }) {
+  const documents = useDocuments({ application_id: applicationId, page_size: 100 })
+
+  return (
+    <section>
+      <h2>Documents</h2>
+      <DocumentUploadForm applicationId={applicationId} />
+      {documents.isError && <p className="error">{documents.error.message}</p>}
+      {documents.data?.total === 0 && <p className="muted">None yet.</p>}
+      {documents.data && documents.data.total > 0 && (
+        <DocumentList documents={documents.data.items} />
+      )}
+    </section>
   )
 }
 

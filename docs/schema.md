@@ -45,6 +45,7 @@ jobtrack/
 │  │  ├─ db.py            # engine, session dependency
 │  │  ├─ auth.py          # hashing, token/cookie issue and verify
 │  │  ├─ deps.py          # shared dependencies, e.g. get_current_user
+│  │  ├─ storage.py       # document files on disk, by generated key only
 │  │  ├─ models/          # SQLAlchemy models
 │  │  ├─ schemas/         # Pydantic request/response models
 │  │  ├─ routers/         # one module per resource, thin
@@ -239,7 +240,12 @@ ownership is enforced by first loading the application scoped to the user.
 | created_at     | timestamptz    |                                  |
 
 Store uploads outside the web root under a generated key. Never build a path from the
-uploaded filename.
+uploaded filename. `storage.py` is the only code that touches these files, and it accepts
+only generated keys. The default location is `var/uploads/` (gitignored), set by
+`UPLOAD_DIR`.
+
+Deleting an application keeps its documents and moves them to the library
+(`ON DELETE SET NULL`), because a database cascade could not remove files from disk.
 
 ### tags / application_tags
 
@@ -340,6 +346,16 @@ Notes on the list and edit endpoints (as built in step 3):
   `contacts.linkedin_url`) must start with `http://` or `https://`, otherwise `422`
   (`schemas/common.py:HttpUrlStr`). The check runs on input only, so older stored values
   still read back but must be corrected before that form can be saved again.
+- `POST /documents` takes multipart fields `file`, `kind`, and optional `application_id`,
+  which must be one of the user's applications, otherwise `422`. Allowed types: pdf, doc,
+  docx, odt, rtf, txt, md, png, jpg, jpeg, checked by extension only. Files over
+  `MAX_UPLOAD_BYTES` (10 MB) return `413` and empty files return `422`. The limit is
+  enforced after the server has received the upload, so production also needs a request
+  size limit at the proxy. Files are not scanned for malware.
+- `GET /documents` filters by `application_id` and `kind`, newest first. Responses never
+  include `storage_path`.
+- `GET /documents/{id}/download` always responds with `Content-Disposition: attachment`,
+  `application/octet-stream`, and `nosniff`, so a browser never renders an uploaded file.
 - `GET /tags` and `GET /contacts` are paginated like every list. Tag names are exact and
   unique per user, so `Remote` and `remote` can coexist. A duplicate returns `409`.
 - A contact's `company_id` must be one of the user's companies, otherwise `422`. Deleting
@@ -461,7 +477,7 @@ Pick up in whatever order appeals:
 - Done: full-text search over role title, company name, company notes, and timeline
   summaries: a `tsvector` column maintained by triggers, with a GIN index.
 - Done: tags and contacts.
-- File uploads for resume and cover-letter versions.
+- Done: file uploads for resume and cover-letter versions.
 - A scheduled job (APScheduler or arq) that creates reminders for applications with no
   activity in 14 days.
 - CSV import and export.

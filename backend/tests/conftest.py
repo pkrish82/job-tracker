@@ -17,6 +17,14 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 TEST_DB_URL = make_url(get_settings().database_url).set(database="jobtrack_test")
 
 
+@pytest.fixture(autouse=True)
+def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep test uploads out of the real upload directory."""
+    path = tmp_path / "uploads"
+    monkeypatch.setattr(get_settings(), "upload_dir", path)
+    return path
+
+
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     """Recreate the test database once per run and migrate it to head."""

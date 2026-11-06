@@ -15,6 +15,12 @@ class ConflictError(Exception):
         self.detail = detail
 
 
+class PayloadTooLargeError(Exception):
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
 class InvalidInputError(Exception):
     """Input that passed schema validation but is invalid against stored data."""
 

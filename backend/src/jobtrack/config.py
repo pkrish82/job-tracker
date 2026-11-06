@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Repo root: backend/src/jobtrack/config.py -> parents[3]
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+DEFAULT_UPLOAD_DIR = ENV_FILE.parent / "var" / "uploads"
 
 
 class Settings(BaseSettings):
@@ -14,6 +15,9 @@ class Settings(BaseSettings):
     session_ttl_days: int = 14
     # Browsers treat http://localhost as secure, so this stays on in development too.
     cookie_secure: bool = True
+    # Must stay outside any directory served over HTTP.
+    upload_dir: Path = DEFAULT_UPLOAD_DIR
+    max_upload_bytes: int = 10 * 1024 * 1024
 
 
 @lru_cache

@@ -12,6 +12,9 @@ wheels/
 # Secrets
 .env
 
+# Uploaded documents (UPLOAD_DIR default)
+/var/
+
 # Tool caches
 .mypy_cache/
 .ruff_cache/
