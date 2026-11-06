@@ -4,18 +4,18 @@ Definitions (also in docs/schema.md):
 - Funnel: current status of every application, archived ones included.
 - Response: the first status_change into a RESPONSE_STATUSES value at or after
   applied_at. Moves to ghosted or withdrawn are not responses.
-- Stale: an open (not closed, not archived) application whose last activity — the later
-  of created_at and its newest event — is more than STALE_AFTER_DAYS ago.
+- Stale: see services/stale.py.
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from sqlalchemy import Float, cast, extract, func, select, true
 from sqlalchemy.orm import Session
 
 from jobtrack.models import Application, ApplicationStatus, Event, EventKind
 from jobtrack.schemas.stats import StatsResponse, StatusCount
+from jobtrack.services.stale import STALE_AFTER_DAYS, stale_conditions
 
 RESPONSE_STATUSES = (
     ApplicationStatus.SCREENING,
@@ -23,12 +23,6 @@ RESPONSE_STATUSES = (
     ApplicationStatus.OFFER,
     ApplicationStatus.REJECTED,
 )
-CLOSED_STATUSES = (
-    ApplicationStatus.REJECTED,
-    ApplicationStatus.WITHDRAWN,
-    ApplicationStatus.GHOSTED,
-)
-STALE_AFTER_DAYS = 14
 SECONDS_PER_DAY = 86_400.0
 
 
@@ -94,23 +88,11 @@ def _responses(db: Session, user_id: uuid.UUID) -> tuple[int, int, float | None]
 
 
 def _stale(db: Session, user_id: uuid.UUID, now: datetime) -> int:
-    latest_event = (
-        select(func.max(Event.occurred_at))
-        .where(Event.application_id == Application.id)
-        .scalar_subquery()
-    )
-    last_activity = func.greatest(Application.created_at, latest_event)  # NULLs are ignored
-    cutoff = now - timedelta(days=STALE_AFTER_DAYS)
     return (
         db.scalar(
             select(func.count())
             .select_from(Application)
-            .where(
-                Application.user_id == user_id,
-                Application.archived_at.is_(None),
-                Application.status.not_in(CLOSED_STATUSES),
-                last_activity < cutoff,
-            )
+            .where(Application.user_id == user_id, *stale_conditions(now))
         )
         or 0
     )

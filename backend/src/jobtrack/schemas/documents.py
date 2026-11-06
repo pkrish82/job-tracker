@@ -4,13 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 from jobtrack.models.enums import DocumentKind
-
-
-class DocumentApplication(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    role_title: str
+from jobtrack.schemas.common import ApplicationRef
 
 
 class DocumentResponse(BaseModel):
@@ -19,7 +13,7 @@ class DocumentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    application: DocumentApplication | None
+    application: ApplicationRef | None
     kind: DocumentKind
     filename: str
     created_at: datetime

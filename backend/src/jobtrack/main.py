@@ -1,6 +1,11 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from jobtrack import jobs
+from jobtrack.config import get_settings
 from jobtrack.routers import (
     applications,
     auth,
@@ -8,6 +13,7 @@ from jobtrack.routers import (
     contacts,
     documents,
     health,
+    reminders,
     stats,
     tags,
 )
@@ -18,7 +24,19 @@ from jobtrack.services.errors import (
     PayloadTooLargeError,
 )
 
-app = FastAPI(title="JobTrack")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    scheduler = jobs.build_scheduler() if get_settings().scheduler_enabled else None
+    if scheduler is not None:
+        scheduler.start()
+    app.state.scheduler = scheduler
+    yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
+
+
+app = FastAPI(title="JobTrack", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(companies.router)
@@ -27,6 +45,7 @@ app.include_router(stats.router)
 app.include_router(contacts.router)
 app.include_router(tags.router)
 app.include_router(documents.router)
+app.include_router(reminders.router)
 
 
 @app.exception_handler(NotFoundError)

@@ -270,8 +270,24 @@ an index on `tag_id` for the tag filter and for tag deletes.
 | due_at         | timestamptz    |                      |
 | message        | text           |                      |
 | completed_at   | timestamptz    | nullable             |
+| auto           | boolean        | created by the job   |
+| created_at     | timestamptz    |                      |
 
-Index: `(user_id, due_at)` where `completed_at is null`.
+Index: `(user_id, due_at)` where `completed_at is null`. A partial unique index allows at
+most one open automatic reminder per application, so overlapping job runs cannot create
+duplicates. Deleting an application deletes its reminders.
+
+`services/reminders.py:sync_stale_reminders` runs once at startup and every 24 hours
+(APScheduler in the API process, `jobs.py`; `SCHEDULER_ENABLED=false` turns it off). It is
+safe to run repeatedly, including from several processes:
+
+- A stale application (the rule in `services/stale.py`, shared with `/stats`) gets one
+  reminder per quiet spell. Completing it does not bring it back; only new activity
+  followed by another quiet spell does.
+- An open automatic reminder closes itself once its application has new activity, is
+  closed, or is archived. Manual reminders are never touched.
+- It works across all users, so it is the one deliberate exception to the rule in §3.1.
+  Each reminder takes its `user_id` from the application it is about.
 
 ---
 
@@ -356,6 +372,10 @@ Notes on the list and edit endpoints (as built in step 3):
   include `storage_path`.
 - `GET /documents/{id}/download` always responds with `Content-Disposition: attachment`,
   `application/octet-stream`, and `nosniff`, so a browser never renders an uploaded file.
+- `GET /reminders` is ordered by due date and lists open reminders unless
+  `include_completed=true`. `due_before` must include a time zone. `application_id` on
+  `POST` must be one of the user's applications, otherwise `422`. Completing a reminder
+  twice keeps the first time.
 - `GET /tags` and `GET /contacts` are paginated like every list. Tag names are exact and
   unique per user, so `Remote` and `remote` can coexist. A duplicate returns `409`.
 - A contact's `company_id` must be one of the user's companies, otherwise `422`. Deleting
@@ -478,7 +498,7 @@ Pick up in whatever order appeals:
   summaries: a `tsvector` column maintained by triggers, with a GIN index.
 - Done: tags and contacts.
 - Done: file uploads for resume and cover-letter versions.
-- A scheduled job (APScheduler or arq) that creates reminders for applications with no
+- Done: a scheduled job (APScheduler) that creates reminders for applications with no
   activity in 14 days.
 - CSV import and export.
 

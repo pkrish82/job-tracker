@@ -88,11 +88,12 @@ export function useApplication(id: string | undefined) {
 
 function useInvalidateApplications() {
   const queryClient = useQueryClient()
-  // Documents embed the role title and move to the library when an application is deleted.
+  // Documents and reminders embed the role title, and deleting an application changes both.
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: KEY }),
       queryClient.invalidateQueries({ queryKey: ['documents'] }),
+      queryClient.invalidateQueries({ queryKey: ['reminders'] }),
     ])
 }
 

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Must stay outside any directory served over HTTP.
     upload_dir: Path = DEFAULT_UPLOAD_DIR
     max_upload_bytes: int = 10 * 1024 * 1024
+    # Runs background jobs in this process; safe with several processes, just redundant.
+    scheduler_enabled: bool = True
 
 
 @lru_cache

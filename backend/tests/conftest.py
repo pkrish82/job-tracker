@@ -25,6 +25,12 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
+@pytest.fixture(autouse=True)
+def no_scheduler(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test clients start the app; its scheduler must never touch the development database."""
+    monkeypatch.setattr(get_settings(), "scheduler_enabled", False)
+
+
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     """Recreate the test database once per run and migrate it to head."""

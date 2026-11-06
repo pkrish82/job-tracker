@@ -9,6 +9,7 @@ import { BoardPage } from './routes/BoardPage'
 import { CompaniesPage } from './routes/CompaniesPage'
 import { ContactsPage } from './routes/ContactsPage'
 import { DocumentsPage } from './routes/DocumentsPage'
+import { RemindersPage } from './routes/RemindersPage'
 import { StatsPage } from './routes/StatsPage'
 import { TagsPage } from './routes/TagsPage'
 
@@ -28,6 +29,7 @@ function App() {
           <Route path="/contacts" element={<ContactsPage />} />
           <Route path="/tags" element={<TagsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/reminders" element={<RemindersPage />} />
           <Route path="/stats" element={<StatsPage />} />
         </Route>
       </Route>

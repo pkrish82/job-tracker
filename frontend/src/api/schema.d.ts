@@ -337,6 +337,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reminders */
+        get: operations["list_reminders_reminders_get"];
+        put?: never;
+        /** Create Reminder */
+        post: operations["create_reminder_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reminders/{reminder_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Reminder */
+        post: operations["complete_reminder_reminders__reminder_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reminders/{reminder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Reminder */
+        delete: operations["delete_reminder_reminders__reminder_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -366,6 +418,19 @@ export interface components {
             applied_at?: string | null;
             /** Tag Ids */
             tag_ids?: string[];
+        };
+        /**
+         * ApplicationRef
+         * @description How documents and reminders refer to an application.
+         */
+        ApplicationRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Role Title */
+            role_title: string;
         };
         /** ApplicationResponse */
         ApplicationResponse: {
@@ -555,16 +620,6 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
-        /** DocumentApplication */
-        DocumentApplication: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Role Title */
-            role_title: string;
-        };
         /**
          * DocumentKind
          * @enum {string}
@@ -580,7 +635,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            application: components["schemas"]["DocumentApplication"] | null;
+            application: components["schemas"]["ApplicationRef"] | null;
             kind: components["schemas"]["DocumentKind"];
             /** Filename */
             filename: string;
@@ -709,6 +764,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[ReminderResponse] */
+        Page_ReminderResponse_: {
+            /** Items */
+            items: components["schemas"]["ReminderResponse"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[TagResponse] */
         Page_TagResponse_: {
             /** Items */
@@ -729,6 +795,43 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ReminderCreate */
+        ReminderCreate: {
+            /** Message */
+            message: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Application Id */
+            application_id?: string | null;
+        };
+        /** ReminderResponse */
+        ReminderResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            application: components["schemas"]["ApplicationRef"] | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Message */
+            message: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Auto */
+            auto: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * Source
@@ -1773,6 +1876,141 @@ export interface operations {
             header?: never;
             path: {
                 document_id: string;
+            };
+            cookie?: {
+                jobtrack_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reminders_reminders_get: {
+        parameters: {
+            query?: {
+                due_before?: string | null;
+                include_completed?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                jobtrack_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReminderResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reminder_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                jobtrack_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_reminder_reminders__reminder_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: {
+                jobtrack_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reminder_reminders__reminder_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
             };
             cookie?: {
                 jobtrack_session?: string | null;

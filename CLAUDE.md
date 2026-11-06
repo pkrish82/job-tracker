@@ -27,7 +27,8 @@ npm run gen:api with the backend up to regenerate src/api/schema.d.ts (commit it
 
 ## Design rules (docs/schema.md §3)
 - Every query on a user-owned table filters by user_id. Never look up by PK alone.
-  Return 404 (not 403) for another user's row.
+  Return 404 (not 403) for another user's row. The only exception is the system job
+  services/reminders.py:sync_stale_reminders, which works across all users.
 - Status changes go through one service function (services/events.py:change_status)
   that also appends the event in the same transaction. Nothing else assigns
   application.status; tests/test_design_rules.py enforces this.
