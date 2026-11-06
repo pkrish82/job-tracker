@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from jobtrack.models.enums import ApplicationStatus, Source, WorkMode
 from jobtrack.schemas.common import HttpUrlStr
 from jobtrack.schemas.companies import CompanySummary
+from jobtrack.schemas.tags import TagResponse
 
 RoleTitle = Annotated[str, Field(min_length=1, max_length=200)]
 ShortText = Annotated[str, Field(max_length=200)]
@@ -61,6 +62,7 @@ class ApplicationCreate(_ApplicationFields):
     salary_max: Salary | None = None
     currency: Currency | None = None
     applied_at: AwareDatetime | None = None
+    tag_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
 class ApplicationUpdate(_ApplicationFields):
@@ -77,10 +79,11 @@ class ApplicationUpdate(_ApplicationFields):
     currency: Currency | None = None
     applied_at: AwareDatetime | None = None
     archived: bool | None = None
+    tag_ids: list[uuid.UUID] | None = None  # replaces the whole set of tags
 
     @model_validator(mode="after")
     def required_fields_not_null(self) -> Self:
-        for field in ("company_id", "role_title", "archived"):
+        for field in ("company_id", "role_title", "archived", "tag_ids"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
@@ -91,6 +94,7 @@ class ApplicationResponse(BaseModel):
 
     id: uuid.UUID
     company: CompanySummary
+    tags: list[TagResponse]
     role_title: str
     location: str | None
     work_mode: WorkMode | None

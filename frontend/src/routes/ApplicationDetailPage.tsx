@@ -13,8 +13,11 @@ import {
   useChangeStatus,
   useEvents,
 } from '../api/applications'
+import { useContacts } from '../api/contacts'
 import { Pagination } from '../components/Pagination'
+import { TagEditor } from '../components/TagEditor'
 import { formatDate, formatDateTime, formatSalary, fromDateInput, label } from '../format'
+import { ContactDetails } from './ContactsPage'
 
 export function ApplicationDetailPage() {
   const { id } = useParams()
@@ -77,10 +80,41 @@ export function ApplicationDetailPage() {
       <div className="panels">
         <StatusChanger key={a.status} application={a} />
         <AddEventForm applicationId={a.id} />
+        <TagEditor application={a} />
       </div>
+
+      <CompanyContacts companyId={a.company.id} companyName={a.company.name} />
 
       <Timeline applicationId={a.id} />
     </div>
+  )
+}
+
+function CompanyContacts({ companyId, companyName }: { companyId: string; companyName: string }) {
+  const contacts = useContacts({ company_id: companyId, page_size: 100 })
+
+  return (
+    <section>
+      <h2>Contacts at {companyName}</h2>
+      {contacts.isError && <p className="error">{contacts.error.message}</p>}
+      {contacts.data?.total === 0 && (
+        <p className="muted">
+          None yet. <Link to="/contacts">Add a contact</Link>.
+        </p>
+      )}
+      {contacts.data && contacts.data.total > 0 && (
+        <ul className="company-list">
+          {contacts.data.items.map((c) => (
+            <li key={c.id}>
+              <div>
+                <strong>{c.name}</strong>
+                <ContactDetails contact={c} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

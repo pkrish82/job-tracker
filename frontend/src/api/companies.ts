@@ -18,11 +18,12 @@ export function useCompanies(params: CompanyListParams = {}) {
 
 function useInvalidateCompanies() {
   const queryClient = useQueryClient()
-  // Application responses embed the company name, so refresh those too.
+  // Applications and contacts embed the company name, so refresh those too.
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: KEY }),
       queryClient.invalidateQueries({ queryKey: ['applications'] }),
+      queryClient.invalidateQueries({ queryKey: ['contacts'] }),
     ])
 }
 

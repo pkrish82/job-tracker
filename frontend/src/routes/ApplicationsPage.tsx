@@ -9,6 +9,7 @@ import {
   useApplications,
 } from '../api/applications'
 import { useCompanies } from '../api/companies'
+import { useTags } from '../api/tags'
 import { Pagination } from '../components/Pagination'
 import { formatDate, formatSalary, label } from '../format'
 
@@ -19,6 +20,7 @@ function paramsFrom(search: URLSearchParams): ApplicationListParams {
   return {
     status: (search.get('status') as ApplicationStatus | null) ?? undefined,
     company_id: search.get('company_id') ?? undefined,
+    tag: search.get('tag') ?? undefined,
     q: search.get('q') ?? undefined,
     archived: search.get('archived') === 'true' || undefined,
     sort: (search.get('sort') as ApplicationSort | null) ?? undefined,
@@ -32,6 +34,7 @@ export function ApplicationsPage() {
   const params = paramsFrom(search)
   const applications = useApplications(params)
   const companies = useCompanies({ page_size: 100 })
+  const tags = useTags()
   const [query, setQuery] = useState(params.q ?? '')
   // The API defaults to best match while searching and newest first otherwise.
   const selectedSort =
@@ -105,6 +108,18 @@ export function ApplicationsPage() {
           ))}
         </select>
         <select
+          aria-label="Tag"
+          value={params.tag ?? ''}
+          onChange={(e) => update({ tag: e.target.value })}
+        >
+          <option value="">Any tag</option>
+          {tags.data?.items.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <select
           aria-label="Sort"
           value={selectedSort}
           onChange={(e) => update({ sort: e.target.value })}
@@ -152,6 +167,15 @@ export function ApplicationsPage() {
                   <tr key={a.id}>
                     <td>
                       <Link to={`/applications/${a.id}`}>{a.role_title}</Link>
+                      {a.tags.length > 0 && (
+                        <div className="tag-list">
+                          {a.tags.map((t) => (
+                            <span key={t.id} className="tag">
+                              {t.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td>{a.company.name}</td>
                     <td>

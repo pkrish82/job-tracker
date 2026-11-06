@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from jobtrack.routers import applications, auth, companies, health, stats
+from jobtrack.routers import applications, auth, companies, contacts, health, stats, tags
 from jobtrack.services.errors import ConflictError, InvalidInputError, NotFoundError
 
 app = FastAPI(title="JobTrack")
@@ -10,6 +10,8 @@ app.include_router(auth.router)
 app.include_router(companies.router)
 app.include_router(applications.router)
 app.include_router(stats.router)
+app.include_router(contacts.router)
+app.include_router(tags.router)
 
 
 @app.exception_handler(NotFoundError)

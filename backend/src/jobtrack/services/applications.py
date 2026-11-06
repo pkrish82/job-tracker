@@ -12,13 +12,14 @@ from sqlalchemy import (
     literal_column,
     select,
 )
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
-from jobtrack.models import Application, ApplicationStatus
+from jobtrack.models import Application, ApplicationStatus, application_tags
 from jobtrack.schemas.applications import ApplicationCreate, ApplicationSort, ApplicationUpdate
 from jobtrack.services.companies import get_company
 from jobtrack.services.errors import InvalidInputError, NotFoundError
 from jobtrack.services.search import prefix_tsquery
+from jobtrack.services.tags import get_owned_tags
 
 # Must match the configuration the search_vector triggers use.
 SEARCH_CONFIG: ColumnElement[Any] = literal_column("'english'::regconfig")
@@ -39,6 +40,7 @@ SORT_ORDER: dict[ApplicationSort, UnaryExpression[Any]] = {
 class ApplicationFilters:
     status: ApplicationStatus | None = None
     company_id: uuid.UUID | None = None
+    tag_id: uuid.UUID | None = None
     q: str | None = None
     archived: bool = False
     sort: ApplicationSort | None = None  # best match when searching, otherwise newest first
@@ -47,6 +49,11 @@ class ApplicationFilters:
 def _owned(user_id: uuid.UUID) -> Select[tuple[Application]]:
     """Every application query starts here, so it is always scoped to the user."""
     return select(Application).where(Application.user_id == user_id)
+
+
+def _with_relations(query: Select[tuple[Application]]) -> Select[tuple[Application]]:
+    """Eager-load what ApplicationResponse embeds; both relationships are lazy="raise"."""
+    return query.options(joinedload(Application.company), selectinload(Application.tags))
 
 
 def _filtered(user_id: uuid.UUID, filters: ApplicationFilters) -> Select[tuple[Application]]:
@@ -61,6 +68,14 @@ def _filtered(user_id: uuid.UUID, filters: ApplicationFilters) -> Select[tuple[A
         query = query.where(Application.status == filters.status)
     if filters.company_id is not None:
         query = query.where(Application.company_id == filters.company_id)
+    if filters.tag_id is not None:
+        query = query.where(
+            Application.id.in_(
+                select(application_tags.c.application_id).where(
+                    application_tags.c.tag_id == filters.tag_id
+                )
+            )
+        )
     if filters.q and filters.q.strip():
         tsquery = _tsquery(filters.q)
         # Text with no words at all (e.g. "!!!") matches nothing.
@@ -91,7 +106,7 @@ def list_applications(
     query = _filtered(user_id, filters)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     items = db.scalars(
-        query.options(joinedload(Application.company))
+        _with_relations(query)
         .order_by(_order_by(filters), Application.id)
         .limit(page_size)
         .offset((page - 1) * page_size)
@@ -101,9 +116,7 @@ def list_applications(
 
 def get_application(db: Session, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
     application = db.scalar(
-        _owned(user_id)
-        .where(Application.id == application_id)
-        .options(joinedload(Application.company))
+        _with_relations(_owned(user_id)).where(Application.id == application_id)
     )
     if application is None:
         raise NotFoundError("Application")
@@ -120,7 +133,8 @@ def _check_company(db: Session, user_id: uuid.UUID, company_id: uuid.UUID) -> No
 
 def create_application(db: Session, user_id: uuid.UUID, data: ApplicationCreate) -> Application:
     _check_company(db, user_id, data.company_id)
-    application = Application(user_id=user_id, **data.model_dump())
+    tags = get_owned_tags(db, user_id, data.tag_ids)
+    application = Application(user_id=user_id, tags=tags, **data.model_dump(exclude={"tag_ids"}))
     db.add(application)
     db.commit()
     return get_application(db, user_id, application.id)
@@ -146,6 +160,8 @@ def update_application(
     if salary_min is not None and salary_max is not None and salary_min > salary_max:
         raise InvalidInputError("salary_min must not exceed salary_max")
 
+    if "tag_ids" in changes:
+        application.tags = get_owned_tags(db, user_id, changes.pop("tag_ids"))
     for field, value in changes.items():
         setattr(application, field, value)
     db.commit()

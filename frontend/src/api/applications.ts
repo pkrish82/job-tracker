@@ -17,6 +17,7 @@ export type ManualEventKind = Exclude<Schemas['EventKind'], 'status_change'>
 export type ApplicationListParams = {
   status?: ApplicationStatus
   company_id?: string
+  tag?: string
   q?: string
   archived?: boolean
   sort?: ApplicationSort

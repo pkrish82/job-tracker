@@ -251,7 +251,8 @@ uploaded filename.
 
 Unique on `(user_id, name)`.
 
-`application_tags`: `(application_id, tag_id)` composite primary key, both cascade.
+`application_tags`: `(application_id, tag_id)` composite primary key, both cascade, plus
+an index on `tag_id` for the tag filter and for tag deletes.
 
 ### reminders
 
@@ -331,11 +332,20 @@ Notes on the list and edit endpoints (as built in step 3):
 - `sort` also accepts `relevance`, which is the default while searching. Without `q` it
   means newest first.
 - `GET /companies?q=` remains a case-insensitive substring match on the company name.
-  `tag` arrives with tags in step 6.
-- URLs rendered as links (`companies.website`, `applications.job_url`) must start with
-  `http://` or `https://`, otherwise `422` (`schemas/common.py:HttpUrlStr`). The check
-  runs on input only, so older stored values still read back but must be corrected
-  before that form can be saved again.
+- `tag` on `GET /applications` is a tag id. `POST` and `PATCH /applications` accept
+  `tag_ids`, which replaces the whole set when sent on a `PATCH`; omitting it leaves the
+  tags alone. Every id must be one of the user's tags, otherwise `422`. Responses embed
+  `tags`. Deleting a tag removes it from every application.
+- URLs rendered as links (`companies.website`, `applications.job_url`,
+  `contacts.linkedin_url`) must start with `http://` or `https://`, otherwise `422`
+  (`schemas/common.py:HttpUrlStr`). The check runs on input only, so older stored values
+  still read back but must be corrected before that form can be saved again.
+- `GET /tags` and `GET /contacts` are paginated like every list. Tag names are exact and
+  unique per user, so `Remote` and `remote` can coexist. A duplicate returns `409`.
+- A contact's `company_id` must be one of the user's companies, otherwise `422`. Deleting
+  a company keeps its contacts and clears their company (`ON DELETE SET NULL`).
+  `GET /contacts?q=` is a case-insensitive substring match on name, title, and
+  email.
 - `status` cannot be set by `POST` or `PATCH`; new applications start as `saved`, and
   changes go through `POST /applications/{id}/status` (step 4).
 - An application's `company_id` must be one of the user's companies, otherwise `422`.
@@ -450,7 +460,7 @@ Pick up in whatever order appeals:
 
 - Done: full-text search over role title, company name, company notes, and timeline
   summaries: a `tsvector` column maintained by triggers, with a GIN index.
-- Tags and contacts.
+- Done: tags and contacts.
 - File uploads for resume and cover-letter versions.
 - A scheduled job (APScheduler or arq) that creates reminders for applications with no
   activity in 14 days.

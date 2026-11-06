@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from jobtrack.models.base import Base
 from jobtrack.models.company import Company
 from jobtrack.models.enums import ApplicationStatus, Source, WorkMode, text_enum
+from jobtrack.models.tag import Tag, application_tags
 
 
 class Application(Base):
@@ -62,6 +63,9 @@ class Application(Base):
     )
 
     company: Mapped[Company] = relationship(lazy="raise")
+    tags: Mapped[list[Tag]] = relationship(
+        secondary=application_tags, order_by=lambda: func.lower(Tag.name), lazy="raise"
+    )
 
 
 Index(

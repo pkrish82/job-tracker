@@ -395,6 +395,49 @@ h2 {
   font-size: 0.875rem;
 }
 
+/* Tags */
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+td .tag-list {
+  margin-top: 0.15rem;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Selection is shown by weight and fill as well as color. */
+.tag-toggle[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--bg);
+  border-color: var(--accent);
+}
+
+.tag-toggle[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel .inline-form button {
+  align-self: auto;
+}
+
 /* Stats */
 
 .small {

@@ -7,7 +7,9 @@ import { ApplicationFormPage } from './routes/ApplicationFormPage'
 import { ApplicationsPage } from './routes/ApplicationsPage'
 import { BoardPage } from './routes/BoardPage'
 import { CompaniesPage } from './routes/CompaniesPage'
+import { ContactsPage } from './routes/ContactsPage'
 import { StatsPage } from './routes/StatsPage'
+import { TagsPage } from './routes/TagsPage'
 
 function App() {
   return (
@@ -22,6 +24,8 @@ function App() {
           <Route path="/applications/:id" element={<ApplicationDetailPage />} />
           <Route path="/applications/:id/edit" element={<ApplicationFormPage />} />
           <Route path="/companies" element={<CompaniesPage />} />
+          <Route path="/contacts" element={<ContactsPage />} />
+          <Route path="/tags" element={<TagsPage />} />
           <Route path="/stats" element={<StatsPage />} />
         </Route>
       </Route>

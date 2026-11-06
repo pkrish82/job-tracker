@@ -26,12 +26,13 @@ def list_applications(
     pagination: PageParams,
     status_: Annotated[ApplicationStatus | None, Query(alias="status")] = None,
     company_id: uuid.UUID | None = None,
+    tag: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     archived: bool = False,
     sort: ApplicationSort | None = None,
 ) -> Page[ApplicationResponse]:
     filters = service.ApplicationFilters(
-        status=status_, company_id=company_id, q=q, archived=archived, sort=sort
+        status=status_, company_id=company_id, tag_id=tag, q=q, archived=archived, sort=sort
     )
     items, total = service.list_applications(
         db, user.id, filters, page=pagination.page, page_size=pagination.page_size
