@@ -500,13 +500,17 @@ Pick up in whatever order appeals:
 - Done: file uploads for resume and cover-letter versions.
 - Done: a scheduled job (APScheduler) that creates reminders for applications with no
   activity in 14 days.
-- CSV import and export.
+- Skipped for now: CSV import and export.
 
 ### Step 7 — Ship
 
 Deploy the API and Postgres to Fly.io or Railway, frontend to Vercel. Add a GitHub
 Actions workflow running ruff, mypy, and pytest on push. Run migrations as a release
 step, not at application start.
+
+Done: `.github/workflows/ci.yml` runs on every push and pull request. It runs ruff, mypy,
+pytest against a Postgres 17 service, and `alembic check`; the frontend lint and build;
+and a check that `frontend/src/api/schema.d.ts` matches the API.
 
 ---
 

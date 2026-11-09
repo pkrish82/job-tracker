@@ -40,3 +40,5 @@ npm run gen:api with the backend up to regenerate src/api/schema.d.ts (commit it
 
 ## Before finishing any task
 Run ruff, mypy, and pytest. Fix what they report.
+CI (.github/workflows/ci.yml) runs the same checks on every push, plus alembic check,
+the frontend lint and build, and a check that src/api/schema.d.ts is up to date.
